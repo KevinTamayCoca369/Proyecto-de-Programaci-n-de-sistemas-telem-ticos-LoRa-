@@ -1,0 +1,36 @@
+import firebase_admin
+from firebase_admin import credentials
+from firebase_admin import db
+import time
+
+# Inicializa Firebase con tus credenciales
+cred = credentials.Certificate("proyectopst-6e089-firebase-adminsdk-fbsvc-7d83ea0a64.json")
+firebase_admin.initialize_app(cred, {
+    'databaseURL': 'https://proyectopst-6e089-default-rtdb.firebaseio.com/'
+})
+
+# Obtiene una referencia a la base de datos
+ref = db.reference('calidad_aire/sensores')
+
+def enviar_medicion(sensor_id, co_valor, pm25_valor):
+    nueva_medicion = {
+        'timestamp': int(time.time()),
+        'sensor_id': sensor_id,
+        'mediciones': {
+            'co': {
+                'valor': co_valor,
+                'unidad': 'ppm'
+            },
+            'pm2_5': {
+                'valor': pm25_valor,
+                'unidad': 'ug/m3'
+            }
+        }
+    }
+    # Usa el método push() para crear un nuevo registro único
+    ref.push(nueva_medicion)
+    print(f"Datos del sensor {sensor_id} enviados a Firebase.")
+
+# Ejemplo de uso (simulando datos recibidos)
+# Reemplazar esta parte con el código que recibe datos del receptor Wi-Fi
+enviar_medicion('sensor_01', 5.5, 12.3)

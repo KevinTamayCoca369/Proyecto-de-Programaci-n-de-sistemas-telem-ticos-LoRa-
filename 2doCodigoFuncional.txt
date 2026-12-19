@@ -1,0 +1,49 @@
+from flask import Flask, request, jsonify
+import firebase_admin
+from firebase_admin import credentials
+from firebase_admin import db
+import time
+
+# --- Parte de Firebase (Tu código original) ---
+cred = credentials.Certificate("proyectopst-6e089-firebase-adminsdk-fbsvc-7d83ea0a64.json")
+firebase_admin.initialize_app(cred, {
+    'databaseURL': 'https://proyectopst-6e089-default-rtdb.firebaseio.com/'
+})
+ref = db.reference('calidad_aire/sensores')
+
+def enviar_medicion(sensor_id, co_valor, pm25_valor):
+    nueva_medicion = {
+        'timestamp': int(time.time()),
+        'sensor_id': sensor_id,
+        'mediciones': {
+            'co': {'valor': co_valor, 'unidad': 'ppm'},
+            'pm2_5': {'valor': pm25_valor, 'unidad': 'ug/m3'}
+        }
+    }
+    ref.push(nueva_medicion)
+    print(f"Datos del sensor {sensor_id} enviados a Firebase.")
+
+# --- Parte del Servidor Web (Modificada) ---
+app = Flask(__name__)
+
+# La ruta ahora coincide con el SERVER_PATH del ESP32
+@app.route('/ingest', methods=['POST'])
+def recibir_datos():
+    # Asegúrate de que el ESP32 envíe los datos en formato JSON
+    datos_json = request.json
+    
+    # Extrae los datos del JSON
+    sensor_id = datos_json.get('sensor_id')
+    co_valor = datos_json.get('co_valor')
+    pm25_valor = datos_json.get('pm25_valor')
+    
+    # Llama a tu función para enviar a Firebase
+    enviar_medicion(sensor_id, co_valor, pm25_valor)
+    
+    # Responde al ESP32 que los datos fueron recibidos
+    return jsonify({"mensaje": "Datos recibidos y enviados a Firebase"}), 200
+
+if __name__ == '__main__':
+    # El puerto ahora coincide con el SERVER_PORT del ESP32
+    # Usa host='0.0.0.0' para que sea accesible desde otros dispositivos en la red
+    app.run(host='0.0.0.0', port=8000)

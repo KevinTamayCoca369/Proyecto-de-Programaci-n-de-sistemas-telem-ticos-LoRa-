@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Monitoreo de Sensores</title>
+    
+    <style>
+        body {
+            font-family: sans-serif;
+            background-color: #f4f4f9;
+            color: #333;
+            line-height: 1.6;
+            padding: 20px;
+        }
+        .container {
+            max-width: 800px;
+            margin: auto;
+            background: white;
+            padding: 20px 30px;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        h1 {
+            text-align: center;
+            color: #2c3e50;
+        }
+        .data-item {
+            border-bottom: 1px solid #eee;
+            padding: 15px 0;
+        }
+        .data-item:last-child {
+            border-bottom: none;
+        }
+        .timestamp {
+            font-size: 0.9em;
+            color: #7f8c8d;
+        }
+        strong {
+            color: #34495e;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>Datos de Sensores en Tiempo Real</h1>
+        <div id="data-container">
+            <p>Cargando datos...</p>
+        </div>
+    </div>
+
+    <script src="https://www.gstatic.com/firebasejs/9.6.10/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.10/firebase-database-compat.js"></script>
+    
+    <script>
+        // 1. Configura Firebase con los datos de tu proyecto
+        const firebaseConfig = {
+            apiKey: "AIzaSyDBvMkMALRxcJvfAs8YkU56gB45D6eXOeI",
+            authDomain: "proyectopst-6e089.firebaseapp.com",
+            databaseURL: "https://proyectopst-6e089-default-rtdb.firebaseio.com",
+            projectId: "proyectopst-6e089",
+            storageBucket: "proyectopst-6e089.firebasestorage.app",
+            messagingSenderId: "302320341893",
+            appId: "1:302320341893:web:23a46d6f3baecc5439eaec",
+            measurementId: "G-P9B13PR9PZ"
+        };
+        
+        // Inicializa la app de Firebase
+        const app = firebase.initializeApp(firebaseConfig);
+        const db = app.database();
+        const dbRef = db.ref('calidad_aire/sensores');
+
+        const dataContainer = document.getElementById('data-container');
+
+        // 2. Escucha los cambios en la base de datos
+        dbRef.on('value', (snapshot) => {
+            // Limpia el contenedor para evitar duplicados
+            dataContainer.innerHTML = '';
+            
+            // Si hay datos, itera sobre ellos
+            if (snapshot.exists()) {
+                const data = snapshot.val();
+                
+                // Itera sobre los hijos (las mediciones) en la base de datos
+                for (let key in data) {
+                    const item = data[key];
+
+                    // Crea un nuevo elemento para cada medición
+                    const div = document.createElement('div');
+                    div.className = 'data-item';
+
+                    // Formatea la fecha de Unix timestamp a algo legible
+                    const date = new Date(item.timestamp * 1000);
+                    const formattedDate = date.toLocaleString('es-ES');
+
+                    // Construye el HTML con los datos
+                    div.innerHTML = `
+                        <p><strong>Sensor ID:</strong> ${item.sensor_id}</p>
+                        <p><strong>CO (Índice):</strong> ${item.mediciones.co.valor}</p>
+                        <p><strong>Calidad del aire (Índice):</strong> ${item.mediciones.pm2_5.valor}</p>
+                        <p><strong>RSSI:</strong> ${item.mediciones.rssi.valor} dBm</p>
+                        <p class="timestamp">Fecha y Hora: ${formattedDate}</p>
+                    `;
+                    
+                    dataContainer.appendChild(div);
+                }
+            } else {
+                dataContainer.innerHTML = '<p>No se encontraron datos.</p>';
+            }
+        });
+    </script>
+
+</body>
+</html>
